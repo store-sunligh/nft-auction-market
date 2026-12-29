@@ -10,14 +10,15 @@ import {StdUtils} from "forge-std/StdUtils.sol";
 
 contract DeployScript is Script {
     // Sepolia Chainlink 地址（已核验）
-    address constant ETH_USD_FEED  = 0x694AA1769357215DE4FAC081bf1f309aDC325306;
-    address constant LINK_USD_FEED = 0x1b44F3514812d835EB1BDB0acB33d3fA3351Ee43; // BTC/USD Sepolia，需替换实际 LINK/USD
+    address constant ETH_USD_FEED = 0x694AA1769357215DE4FAC081bf1f309aDC325306;
+    address constant LINK_USD_FEED = 0xc59E3633BAAC79493d908e63626716e204A45EdF; // BTC/USD Sepolia，需替换实际 LINK/USD
     // ⚠️ 注意：LINK/USD Sepolia 地址请以 Chainlink 官方文档为准
     // 参考: https://docs.chain.link/data-feeds/price-feeds/addresses/?network=sepolia
 
     function run() external {
         uint256 pk = vm.envUint("PRIVATE_KEY");
-
+        address ETH_USD_FEED = vm.envAddress("ETH_USD_FEED");
+        address LINK_USD_FEED = vm.envAddress("LINK_USD_FEED");
         vm.startBroadcast(pk);
 
         // 1. 部署 PriceOracle
