@@ -8,7 +8,7 @@ import {NFTCollection} from "../src/NFTCollection.sol";
 import {PriceOracle} from "../src/PriceOracle.sol";
 import {MockPriceFeed} from "./mocks/MockPriceFeed.sol";
 import {MockERC20} from "./mocks/MockERC20.sol";
-import {Auction,IAuctionMarket} from "../src/interfaces/IAuctionMarket.sol";
+import {Auction, IAuctionMarket} from "../src/interfaces/IAuctionMarket.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
 contract AuctionMarketTest is Test {
@@ -116,14 +116,13 @@ contract AuctionMarketTest is Test {
         // bidder2 出价 1.25 ETH，低于 1.2 * 1.05 = 1.26
         vm.deal(bidder2, 2 ether);
         vm.prank(bidder2);
-        vm.expectRevert(IAuctionMarket.AuctionMarket_BidTooLow.selector);
-    //     vm.expectRevert(
-    // abi.encodeWithSelector(
-    //     AuctionMarket.AuctionMarket_BidTooLow.selector,
-    //     1.25 ether,     // msg.value 实际出价
-    //     minBid          // 期望的最低价
-    // )
-// );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAuctionMarket.AuctionMarket_BidTooLow.selector,
+                1.25 ether,
+                1.26 ether
+            )
+        );
         auction.bid{value: 1.25 ether}(auctionId);
     }
 
@@ -244,13 +243,13 @@ contract AuctionMarketTest is Test {
     // ==================== 暂停测试 ====================
 
     function test_pause() public {
+        uint256 auctionId = _createETHAuction();
         vm.prank(owner);
         auction.pause();
 
-        uint256 auctionId = _createETHAuction();
         vm.deal(bidder1, 2 ether);
         vm.prank(bidder1);
-        vm.expectRevert(); // Pausable revert
+        vm.expectRevert(bytes4(keccak256("EnforcedPause()")));
         auction.bid{value: 1.2 ether}(auctionId);
     }
 

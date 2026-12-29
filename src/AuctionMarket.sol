@@ -15,6 +15,9 @@ import {
     PausableUpgradeable
 } from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import {
+    IERC721Receiver
+} from "@openzeppelin/contracts/token/ERC721/IERC721Receiver.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {
     SafeERC20
@@ -34,6 +37,7 @@ contract AuctionMarket is
     OwnableUpgradeable,
     ReentrancyGuardUpgradeable,
     PausableUpgradeable,
+    IERC721Receiver,
     IAuctionMarket
 {
     using SafeERC20 for IERC20;
@@ -53,7 +57,7 @@ contract AuctionMarket is
     PriceOracle public priceOracle;
 
     /// @notice 平台抽成比例（基点，最大 1000 = 10%）
-    uint256 public platformFeeBps = 250; // 默认 2.5%
+    uint256 public platformFeeBps; // 默认 2.5%
 
     /// @notice 最小拍卖时长（秒）
     uint256 public constant MIN_DURATION = 3600;
@@ -93,6 +97,7 @@ contract AuctionMarket is
         __ReentrancyGuard_init();
         __Pausable_init();
         priceOracle = PriceOracle(priceOracle_);
+        platformFeeBps = 250; // 默认 2.5%
     }
 
     // ==================== 管理功能 ====================
@@ -114,6 +119,16 @@ contract AuctionMarket is
 
     function unpause() external onlyOwner {
         _unpause();
+    }
+
+    function onERC721Received(
+        address operator,
+        address,
+        uint256,
+        bytes calldata
+    ) external view override returns (bytes4) {
+        require(operator == address(this), "Use createAuction");
+        return IERC721Receiver.onERC721Received.selector;
     }
 
     // ==================== 核心拍卖逻辑 ====================
@@ -300,20 +315,19 @@ contract AuctionMarket is
         emit Withdrawal(auctionId, msg.sender, refund);
     }
 
+    // function withdrawBid(uint256 auctionId, address token) external auctionExists(auctionId) nonReentrant {
+    //     uint256 refund = _pendingReturns[auctionId][msg.sender];
+    //     if (refund == 0) revert AuctionMarket_NothingToWithdraw();
+    //     _pendingReturns[auctionId][msg.sender] = 0;   // Effects 先行
 
-// function withdrawBid(uint256 auctionId, address token) external auctionExists(auctionId) nonReentrant {
-//     uint256 refund = _pendingReturns[auctionId][msg.sender];
-//     if (refund == 0) revert AuctionMarket_NothingToWithdraw();
-//     _pendingReturns[auctionId][msg.sender] = 0;   // Effects 先行
-
-//     if (token == address(0)) {
-//         (bool ok, ) = msg.sender.call{value: refund}("");
-//         if (!ok) revert AuctionMarket_TransferFailed();
-//     } else {
-//         IERC20(token).safeTransfer(msg.sender, refund);  // SafeERC20，兼容 USDT 类非标准返回
-//     }
-//     emit Withdrawal(auctionId, msg.sender, refund);
-// }
+    //     if (token == address(0)) {
+    //         (bool ok, ) = msg.sender.call{value: refund}("");
+    //         if (!ok) revert AuctionMarket_TransferFailed();
+    //     } else {
+    //         IERC20(token).safeTransfer(msg.sender, refund);  // SafeERC20，兼容 USDT 类非标准返回
+    //     }
+    //     emit Withdrawal(auctionId, msg.sender, refund);
+    // }
     /// @inheritdoc IAuctionMarket
     function getAuctionInfo(
         uint256 auctionId
