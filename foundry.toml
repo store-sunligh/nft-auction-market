@@ -1,0 +1,29 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+
+# —— foundry-upgrades / deployUUPSProxy 必需 ——
+ffi = true                      # 供 upgrades-core 调用校验
+ast = true                      # 输出抽象语法树，修复本次报错
+build_info = true               # 输出 build-info（编译器信息+源码）
+extra_output = ["storageLayout"]  # 输出存储布局，升级校验核心依据
+
+fs_permissions = [{ access = "read", path = "./out" }, { access = "read", path = "./broadcast" }]
+
+[fmt]
+line_length = 120
+tab_width = 4
+bracket_spacing = true
+
+[rpc_endpoints]
+sepolia = "${SEPOLIA_RPC_URL}"
+mainnet = "${MAINNET_RPC_URL}"
+
+[etherscan]
+sepolia = { key = "${ETHERSCAN_API_KEY}" }
+mainnet = { key = "${ETHERSCAN_API_KEY}" } 
